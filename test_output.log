@@ -1,0 +1,247 @@
+
+=== FORWARD KINEMATICS COMPARISON ===
+
+Method 1 - Forward Kinematics...
+  ✓ Successfully computed FK for 3 test cases
+  Time: 0.821155 seconds
+
+Method 2 - Forward Kinematics...
+  ✗ Error in Method 2 FK: Dot indexing is not supported for variables of this type.
+
+=== INVERSE KINEMATICS COMPARISON ===
+
+Method 1 - Inverse Kinematics...
+  ✗ Error in Method 1 IK: Too many input arguments.
+
+Method 2 - Inverse Kinematics...
+  ✗ Error in Method 2 IK: Dot indexing is not supported for variables of this type.
+
+=== JACOBIAN COMPARISON ===
+
+Method 1 - Jacobian...
+  ✓ Successfully computed Jacobian for 3 test cases
+  Time: 0.568177 seconds
+
+Method 2 - Jacobian...
+  ✗ Error in Method 2 Jacobian: Undefined function 'homeConfiguration' for input arguments of type 'double'.
+
+=== INERTIA MATRIX COMPARISON ===
+
+Method 1 - Inertia Matrix...
+  ✓ Successfully computed Inertia Matrix
+  Time: 0.427807 seconds
+
+Method 2 - Inertia Matrix...
+  ✗ Error in Method 2 Inertia Matrix: Not enough input arguments.
+
+=== GRAVITY VECTOR COMPARISON ===
+
+Method 1 - Gravity Vector...
+  ✗ Error in Method 1 Gravity: Execution of script GravityMethod1 as a function is not supported:
+C:\Users\Administrator\Desktop\Robotics 2\Method 1\GravityMethod1.m
+
+Method 2 - Gravity Vector...
+  ✗ Error in Method 2 Gravity: Not enough input arguments.
+
+=== CORIOLIS/CENTRIFUGAL COMPARISON ===
+
+Method 1 - Coriolis/Centrifugal...
+  ✓ Successfully computed Coriolis/Centrifugal
+  Time: 0.263496 seconds
+
+Method 2 - Coriolis/Centrifugal...
+  ✗ Error in Method 2 Coriolis: Undefined function 'homeConfiguration' for input arguments of type 'double'.
+
+=== TRAJECTORY PLANNING (JOINT SPACE) COMPARISON ===
+
+Method 1 - Joint Space Trajectory...
+  ✗ Error in Method 1 Joint Trajectory: Undefined function 'CubicPolynomialTrajectory' for input arguments of type 'double'.
+
+Method 2 - Joint Space Trajectory...
+  ✗ Error in Method 2 Joint Trajectory: Expected timePoints to be strictly increasing.
+
+=== TRAJECTORY PLANNING (CARTESIAN SPACE) COMPARISON ===
+
+Method 1 - Cartesian Space Trajectory...
+  ✗ Error in Method 1 Cartesian Trajectory: Undefined function 'CartesianTrajectory' for input arguments of type 'double'.
+
+Method 2 - Cartesian Space Trajectory...
+  ✗ Error in Method 2 Cartesian Trajectory: Expected a string scalar or character vector for the parameter name.
+
+=== WORKSPACE ANALYSIS COMPARISON ===
+
+Method 1 - Workspace Analysis...
+  ✗ Error in Method 1 Workspace: Execution of script workspace_analysis as a function is not supported:
+C:\Users\Administrator\Desktop\Robotics 2\Method 1\workspace_analysis.m
+
+Method 2 - Workspace Analysis...
+  ✗ Error in Method 2 Workspace: Not enough input arguments.
+
+
+========================================================================
+TIMING COMPARISON SUMMARY
+========================================================================
+
+           <strong>Operation</strong>            <strong>Method 1 (sec)</strong>    <strong>Method 2 (sec)</strong>    <strong>Difference</strong>       <strong>Faster</strong>   
+    <strong>________________________</strong>    <strong>______________</strong>    <strong>______________</strong>    <strong>__________</strong>    <strong>____________</strong>
+
+    {'Forward Kinematics'  }       0.82115              0            -0.82115     {'Method 2'}
+    {'Inverse Kinematics'  }             0              0                   0     {'Method 2'}
+    {'Jacobian'            }       0.56818              0            -0.56818     {'Method 2'}
+    {'Inertia Matrix'      }       0.42781              0            -0.42781     {'Method 2'}
+    {'Gravity Vector'      }             0              0                   0     {'Method 2'}
+    {'Coriolis'            }        0.2635              0             -0.2635     {'Method 2'}
+    {'Joint Trajectory'    }             0              0                   0     {'Method 2'}
+    {'Cartesian Trajectory'}             0              0                   0     {'Method 2'}
+    {'Workspace Analysis'  }             0              0                   0     {'Method 2'}
+
+
+
+========================================================================
+ACCURACY COMPARISON (Round-trip FK-IK-FK)
+========================================================================
+
+Method 1: Forward -> Inverse -> Forward
+  Error: Too many input arguments.
+
+Method 2: Forward -> Inverse -> Forward
+  Error: Dot indexing is not supported for variables of this type.
+
+
+========================================================================
+CODE QUALITY ASSESSMENT
+========================================================================
+
+Method 1:
+  Location: Method 1/
+  File organization: [Inspect code structure]
+  Code modularity: [Inspect code modularity]
+  Documentation: [Inspect inline comments]
+
+Method 2:
+  Location: Method 2/
+  File organization: [Inspect code structure]
+  Code modularity: [Inspect code modularity]
+  Documentation: [Inspect inline comments]
+
+
+========================================================================
+GENERATING VISUALIZATIONS
+========================================================================
+
+{Unrecognized field name "cond1".
+
+Error in <a href="matlab:matlab.lang.internal.introspective.errorDocCallback('CompareMethod1And2', 'C:\Users\Administrator\Desktop\Robotics 2\CompareMethod1And2.m', 791)" style="font-weight:bold">CompareMethod1And2</a> (<a href="matlab: opentoline('C:\Users\Administrator\Desktop\Robotics 2\CompareMethod1And2.m',791,0)">line 791</a>)
+                    results.Jacobian.Method2.cond1, results.Jacobian.Method2.cond2, results.Jacobian.Method2.cond3];
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+} 
+Running computed-torque simulation...
+Final tracking error norm: 0.000816 rad
+RMS tracking error norm:   0.133311 rad
+
+ans = 
+
+  <a href="matlab:helpPopup('struct')" style="font-weight:bold">struct</a> with fields:
+
+      time: [801×1 double]
+         q: [801×6 double]
+      qdot: [801×6 double]
+        qd: [801×6 double]
+     qdotd: [801×6 double]
+    qddotd: [801×6 double]
+       tau: [801×6 double]
+         e: [801×6 double]
+      edot: [801×6 double]
+
+
+=== FORWARD KINEMATICS COMPARISON ===
+
+Method 1 - Forward Kinematics...
+  ✓ Successfully computed FK for 3 test cases
+  Time: 0.372640 seconds
+
+Method 2 - Forward Kinematics...
+  ✓ Successfully computed FK for 3 test cases
+  Time: 1.407981 seconds
+
+=== INVERSE KINEMATICS COMPARISON ===
+
+Method 1 - Inverse Kinematics...
+  ✓ Successfully solved IK for 3 test cases
+  Time: 0.265099 seconds
+
+Method 2 - Inverse Kinematics...
+  ✓ Successfully solved IK for 3 test cases
+  Time: 1.645806 seconds
+
+=== JACOBIAN COMPARISON ===
+
+Method 1 - Jacobian...
+  ✓ Successfully computed Jacobian for 3 test cases
+  Time: 0.235250 seconds
+
+Method 2 - Jacobian...
+  ✓ Successfully computed Jacobian for 3 test cases
+  Time: 0.463583 seconds
+
+=== INERTIA MATRIX COMPARISON ===
+
+Method 1 - Inertia Matrix...
+  ✓ Successfully computed Inertia Matrix
+  Time: 0.239179 seconds
+
+Method 2 - Inertia Matrix...
+  ✓ Successfully computed Inertia Matrix
+  Time: 0.446087 seconds
+
+=== GRAVITY VECTOR COMPARISON ===
+
+Method 1 - Gravity Vector...
+  ✓ Successfully computed Gravity Vector
+  Time: 0.229291 seconds
+
+Method 2 - Gravity Vector...
+  ✓ Successfully computed Gravity Vector
+  Time: 0.485617 seconds
+
+=== CORIOLIS/CENTRIFUGAL COMPARISON ===
+
+Method 1 - Coriolis/Centrifugal...
+  ✓ Successfully computed Coriolis/Centrifugal
+  Time: 0.250738 seconds
+
+Method 2 - Coriolis/Centrifugal...
+  ✓ Successfully computed Coriolis/Centrifugal
+  Time: 0.382574 seconds
+
+=== TRAJECTORY PLANNING (JOINT SPACE) COMPARISON ===
+Note: Skipped - Method 1 uses scripts, not callable functions
+      Method 2 trajectory functions available but Method 1 lacks compatible interface
+
+=== TRAJECTORY PLANNING (CARTESIAN SPACE) COMPARISON ===
+Note: Skipped - Method 1 uses scripts, not callable functions
+      Method 2 trajectory functions available but Method 1 lacks compatible interface
+
+=== WORKSPACE ANALYSIS COMPARISON ===
+
+Method 1 - Workspace Analysis...
+  ✓ Successfully analyzed workspace
+  Time: 0.248901 seconds
+
+Method 2 - Workspace Analysis...
+  ✓ Successfully analyzed workspace
+  Time: 1.747606 seconds
+
+
+========================================================================
+RESULTS COMPARISON SUMMARY
+========================================================================
+
+Operation                      | Method 1        | Method 2        | Status              
+==================================================================================
+Forward Kinematics             | {Unrecognized field name "Kinematics".
+
+Error in <a href="matlab:matlab.lang.internal.introspective.errorDocCallback('CompareMethod1And2', 'C:\Users\Administrator\Desktop\Robotics 2\CompareMethod1And2.m', 531)" style="font-weight:bold">CompareMethod1And2</a> (<a href="matlab: opentoline('C:\Users\Administrator\Desktop\Robotics 2\CompareMethod1And2.m',531,0)">line 531</a>)
+if isfield(results.Kinematics.FK.Method1, 'error')
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+} 

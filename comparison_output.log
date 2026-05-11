@@ -1,0 +1,92 @@
+
+=== FORWARD KINEMATICS COMPARISON ===
+
+Method 1 - Forward Kinematics...
+  ✓ Successfully computed FK for 3 test cases
+  Time: 0.683104 seconds
+
+Method 2 - Forward Kinematics...
+  ✓ Successfully computed FK for 3 test cases
+  Time: 14.251085 seconds
+
+=== INVERSE KINEMATICS COMPARISON ===
+
+Method 1 - Inverse Kinematics...
+  ✓ Successfully solved IK for 3 test cases
+  Time: 0.879087 seconds
+
+Method 2 - Inverse Kinematics...
+  ✓ Successfully solved IK for 3 test cases
+  Time: 24.372941 seconds
+
+=== JACOBIAN COMPARISON ===
+
+Method 1 - Jacobian...
+  ✓ Successfully computed Jacobian for 3 test cases
+  Time: 0.727335 seconds
+
+Method 2 - Jacobian...
+  ✓ Successfully computed Jacobian for 3 test cases
+  Time: 1.329330 seconds
+
+=== INERTIA MATRIX COMPARISON ===
+
+Method 1 - Inertia Matrix...
+  ✓ Successfully computed Inertia Matrix
+  Time: 0.641747 seconds
+
+Method 2 - Inertia Matrix...
+  ✓ Successfully computed Inertia Matrix
+  Time: 1.609669 seconds
+
+=== GRAVITY VECTOR COMPARISON ===
+
+Method 1 - Gravity Vector...
+  ✓ Successfully computed Gravity Vector
+  Time: 1.151632 seconds
+
+Method 2 - Gravity Vector...
+  ✓ Successfully computed Gravity Vector
+  Time: 1.210433 seconds
+
+=== CORIOLIS/CENTRIFUGAL COMPARISON ===
+
+Method 1 - Coriolis/Centrifugal...
+  ✓ Successfully computed Coriolis/Centrifugal
+  Time: 0.730691 seconds
+
+Method 2 - Coriolis/Centrifugal...
+  ✓ Successfully computed Coriolis/Centrifugal
+  Time: 1.057709 seconds
+
+=== TRAJECTORY PLANNING (JOINT SPACE) COMPARISON ===
+Note: Skipped - Method 1 uses scripts, not callable functions
+      Method 2 trajectory functions available but Method 1 lacks compatible interface
+
+=== TRAJECTORY PLANNING (CARTESIAN SPACE) COMPARISON ===
+Note: Skipped - Method 1 uses scripts, not callable functions
+      Method 2 trajectory functions available but Method 1 lacks compatible interface
+
+=== WORKSPACE ANALYSIS COMPARISON ===
+
+Method 1 - Workspace Analysis...
+  ✓ Successfully analyzed workspace
+  Time: 0.583929 seconds
+
+Method 2 - Workspace Analysis...
+  ✓ Successfully analyzed workspace
+  Time: 3.447643 seconds
+
+
+========================================================================
+RESULTS COMPARISON SUMMARY
+========================================================================
+
+Operation                      | Method 1        | Method 2        | Status              
+==================================================================================
+Forward Kinematics             | {Unrecognized field name "Kinematics".
+
+Error in CompareMethod1And2 (line 531)
+if isfield(results.Kinematics.FK.Method1, 'error')
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+} 

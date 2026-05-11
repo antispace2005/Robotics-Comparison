@@ -1,0 +1,798 @@
+\href{}{}\documentclass[12pt, a4paper]{article}
+
+% Required Packages
+\usepackage{amsmath} % For advanced math formatting
+\usepackage{amssymb} % For math symbols
+\usepackage{graphicx} % For images
+\usepackage{geometry} % For page margins
+\usepackage{booktabs} % For professional tables
+\usepackage{caption}
+\usepackage[hidelinks]{hyperref}
+\usepackage{subcaption} 
+\usepackage{xcolor} % For code highlighting colors
+\usepackage{listings} % For embedding code
+\usepackage{float}
+
+% Configure MATLAB Code Appearance
+\lstset{
+    language=Matlab,
+    basicstyle=\ttfamily\footnotesize,
+    keywordstyle=\color{blue},
+    commentstyle=\color{gray}\itshape,
+    stringstyle=\color{teal},
+    breaklines=true,
+    showstringspaces=false,
+    frame=single,
+    backgroundcolor=\color{black!5},
+    aboveskip=1em,
+    belowskip=1em
+}
+
+% Set page margins
+\geometry{top=1in, bottom=1in, left=1in, right=1in}
+
+\begin{document}
+
+% Page 1: Standalone Table of Contents
+\tableofcontents
+\newpage
+
+% Page 2: Start of the actual report
+\section{Robot description \& specs}
+
+\subsection{General Overview}
+The ABB IRB 120 is a compact, 6-DOF, vertically articulated industrial arm. Designed for high precision and rapid maneuverability in confined spaces, the IRB 120 is widely adopted in industries requiring flexible automation, such as electronic assembly, material handling, and arc welding. All six joints are revolute, providing a fully spherical workspace that allows the end-effector to reach target Cartesian coordinates with highly versatile tool orientations.
+
+\subsection{Technical Specifications}
+\begin{itemize}
+    \item \textbf{Maximum Payload:} 3 kg
+    \item \textbf{Maximum Reach:} 580 mm
+    \item \textbf{Position Repeatability:} 0.01 mm
+    \item \textbf{Robot Weight:} 25 kg
+    \item \textbf{Actuation:} AC servo motors with absolute encoders, no force sensors
+\end{itemize}
+
+\vspace{1cm}
+
+% --- MAIN SECTION ---
+\section{Analysis and Equations}
+
+\subsection{Kinematic Analysis}
+
+\subsubsection{DH-parameters used}
+The kinematics of the manipulator are modeled using the standard Denavit-Hartenberg (DH) convention. Note the $-\pi/2$ offset applied to Joint 2 to align the mathematical model with the physical resting posture of the robot.
+
+\begin{table}[h!]
+    \centering
+    \begin{tabular}{@{}ccccc@{}}
+        \toprule
+        \textbf{Joint $i$} & \textbf{$\theta_i$ [rad]} & \textbf{$d_i$ [m]} & \textbf{$a_i$ [m]} & \textbf{$\alpha_i$ [rad]} \\
+        \midrule
+        1 & $q_1$ & $0.290$ & $0$ & $-\pi/2$ \\
+        2 & $q_2 - \pi/2$ & $0$ & $0.270$ & $0$ \\
+        3 & $q_3$ & $0$ & $0.070$ & $-\pi/2$ \\
+        4 & $q_4$ & $0.302$ & $0$ & $\pi/2$ \\
+        5 & $q_5$ & $0$ & $0$ & $-\pi/2$ \\
+        6 & $q_6$ & $0.072$ & $0$ & $0$ \\
+        \bottomrule
+    \end{tabular}
+    \caption{DH Parameters for the ABB IRB 120}
+    \label{tab:dh_params}
+\end{table}
+
+\newpage
+
+\subsubsection{Forward Kinematics}
+Given the standard DH convention table, and given our DH-parameters on the preceding page, the 6 transformation matrices were derived to be as follows:
+
+\begin{align*}
+A_1 &= \begin{bmatrix} c_1 & 0 & -s_1 & 0 \\ s_1 & 0 & c_1 & 0 \\ 0 & -1 & 0 & 0.290 \\ 0 & 0 & 0 & 1 \end{bmatrix} &
+A_2 &= \begin{bmatrix} s_2 & c_2 & 0 & 0.270 s_2 \\ -c_2 & s_2 & 0 & -0.270 c_2 \\ 0 & 0 & 1 & 0 \\ 0 & 0 & 0 & 1 \end{bmatrix} \\[10pt]
+A_3 &= \begin{bmatrix} c_3 & 0 & -s_3 & 0.070 c_3 \\ s_3 & 0 & c_3 & 0.070 s_3 \\ 0 & -1 & 0 & 0 \\ 0 & 0 & 0 & 1 \end{bmatrix} &
+A_4 &= \begin{bmatrix} c_4 & 0 & s_4 & 0 \\ s_4 & 0 & -c_4 & 0 \\ 0 & 1 & 0 & 0.302 \\ 0 & 0 & 0 & 1 \end{bmatrix} \\[10pt]
+A_5 &= \begin{bmatrix} c_5 & 0 & -s_5 & 0 \\ s_5 & 0 & c_5 & 0 \\ 0 & -1 & 0 & 0 \\ 0 & 0 & 0 & 1 \end{bmatrix} &
+A_6 &= \begin{bmatrix} c_6 & -s_6 & 0 & 0 \\ s_6 & c_6 & 0 & 0 \\ 0 & 0 & 1 & 0.072 \\ 0 & 0 & 0 & 1 \end{bmatrix}
+\end{align*}
+
+\newpage
+
+\subsubsection{Inverse Kinematics}
+Using the geometrical approach and kinematic decoupling, the first 3 joints were found to be as follows. Given the wrist center lies at:
+\begin{equation}
+    P_c = \begin{bmatrix} x_c \\ y_c \\ z_c \end{bmatrix} = O_6 - d_6 R_0^6 \begin{bmatrix} 0 \\ 0 \\ 1 \end{bmatrix}
+\end{equation}
+
+After projecting links 2 \& 3 onto the $rs$-plane, we’ll need to define their projection as:
+\begin{equation}
+    r = \sqrt{x_c^2 + y_c^2}, \quad s = z_c - d_1, \quad L_3 = \sqrt{a_3^2 + d_4^2}
+\end{equation}
+
+Therefore, we get the arm joint angles:
+\begin{align}
+    q_1 &= \text{Atan2}(y_c, x_c) \\
+    q_3 &= \cos^{-1}\left( \frac{r^2 + s^2 - a_2^2 - L_3^2}{2 a_2 L_3} \right) \\
+    q_2 &= \text{Atan2}(s, r) - \text{Atan2}(L_3 \sin q_3, a_2 + L_3 \cos q_3)
+\end{align}
+
+Moving onto the final 3 joints, they’ll be calculated using an algebraic approach:
+\begin{equation}
+    R_3^6 = (R_0^3)^{T} R_0^6
+\end{equation}
+
+Where $R_3^6$ elements are $r_{ij}$, the wrist joint angles are:
+\begin{align}
+    q_5 &= \text{Atan2}\left(\sqrt{r_{13}^2 + r_{23}^2}, r_{33}\right) \\
+    q_4 &= \text{Atan2}(r_{23}, r_{13}) \\
+    q_6 &= \text{Atan2}(r_{32}, -r_{31})
+\end{align}
+
+\newpage
+
+\subsection{Velocity Analysis (Jacobian)}
+The velocity relationship for the ABB IRB 120 is modeled through kinematic decoupling, partitioning the $6 \times 6$ Jacobian into linear and angular components. 
+
+\subsubsection{Wrist Center Position}
+We define the horizontal reach of the wrist center as $r$. By mapping the wrist center coordinates $P_c^{(4)} = [0, 0, 0, 1]^T$ backwards through the transformation matrices $A_1, A_2, A_3,$ and $A_4$ derived from the DH parameters, we obtain the following:
+\begin{align*}
+    r &= 0.270 s_2 + 0.070 s_{23} + 0.302 c_{23} \\
+    x_c &= r c_1 \\
+    y_c &= r s_1 \\
+    z_c &= 0.290 + 0.270 c_2 + 0.070 c_{23} - 0.302 s_{23}
+\end{align*}
+Note: The horizontal terms are represented by sines rather than cosines due to the $-\pi/2$ angular offset applied to $\theta_2$ in the DH table.
+
+\subsubsection{Partial Derivatives}
+To construct the linear velocity Jacobian ($J_{11}$), we differentiate the wrist center coordinates with respect to the arm joints ($q_1, q_2, q_3$). The derivatives of the reach $r$ and height $z_c$ are:
+\begin{align*}
+    \frac{\partial r}{\partial q_2} &= 0.270 c_2 + 0.070 c_{23} - 0.302 s_{23} \\
+    \frac{\partial r}{\partial q_3} &= 0.070 c_{23} - 0.302 s_{23} \\
+    \frac{\partial z_c}{\partial q_2} &= -0.270 s_2 - 0.070 s_{23} - 0.302 c_{23} \\
+    \frac{\partial z_c}{\partial q_3} &= -0.070 s_{23} - 0.302 c_{23}
+\end{align*}
+
+Applying the chain rule, the matrix elements for $X$ and $Y$ become:
+\begin{align*}
+    \frac{\partial x_c}{\partial q_1} &= -r s_1, & \frac{\partial x_c}{\partial q_2} &= c_1 \frac{\partial r}{\partial q_2}, & \frac{\partial x_c}{\partial q_3} &= c_1 \frac{\partial r}{\partial q_3} \\
+    \frac{\partial y_c}{\partial q_1} &= r c_1, & \frac{\partial y_c}{\partial q_2} &= s_1 \frac{\partial r}{\partial q_2}, & \frac{\partial y_c}{\partial q_3} &= s_1 \frac{\partial r}{\partial q_3} \\
+    \frac{\partial z_c}{\partial q_1} &= 0
+\end{align*}
+
+\subsubsection{Arm Joints ($J_{11}$ and $J_{21}$)}
+The first three joints dictate the translation of the wrist center and contribute to angular velocity. Based on the partial derivatives and the $z$-axes of the first three frames, the arm blocks are:
+
+\begin{equation*}
+J_{11} = \begin{bmatrix}
+-r s_1 & c_1 \frac{\partial r}{\partial q_2} & c_1 \frac{\partial r}{\partial q_3} \\[6pt]
+r c_1 & s_1 \frac{\partial r}{\partial q_2} & s_1 \frac{\partial r}{\partial q_3} \\[6pt]
+0 & \frac{\partial z_c}{\partial q_2} & \frac{\partial z_c}{\partial q_3}
+\end{bmatrix}
+\end{equation*}
+
+\begin{equation*}
+J_{21} = \begin{bmatrix} z_0 & z_1 & z_2 \end{bmatrix} = \begin{bmatrix} 0 & -s_1 & -s_1 \\ 0 & c_1 & c_1 \\ 1 & 0 & 0 \end{bmatrix}
+\end{equation*}
+
+\subsubsection{Wrist Joints ($J_{12}$ and $J_{22}$)}
+Kinematic decoupling dictates that rotations of the spherical wrist (joints 4, 5, and 6) do not result in linear translation of the wrist center. Thus, $J_{12} = 0_{3 \times 3}$. 
+
+The angular velocity contribution $J_{22}$ is formed by the $z$-axes of the wrist frames. By strictly multiplying the rotation matrices derived from the DH parameters, these axes are derived as:
+
+\begin{equation*}
+z_3 = \begin{bmatrix} c_1 c_{23} \\ s_1 c_{23} \\ -s_{23} \end{bmatrix}, \quad 
+z_4 = \begin{bmatrix} c_1 s_{23} s_4 - s_1 c_4 \\ s_1 s_{23} s_4 + c_1 c_4 \\ c_{23} s_4 \end{bmatrix}
+\end{equation*}
+
+\begin{equation*}
+z_5 = \begin{bmatrix} 
+c_1(c_{23} c_5 - s_{23} c_4 s_5) - s_1 s_4 s_5 \\[6pt]
+s_1(c_{23} c_5 - s_{23} c_4 s_5) + c_1 s_4 s_5 \\[6pt]
+-c_{23} c_4 s_5 - s_{23} c_5 
+\end{bmatrix}
+\end{equation*}
+
+The resulting orientation block is:
+\begin{equation*}
+J_{22} = \begin{bmatrix} z_3 & z_4 & z_5 \end{bmatrix}
+\end{equation*}
+
+\subsubsection{Final Geometric Jacobian}
+The full $6 \times 6$ geometric Jacobian for the ABB IRB 120 is assembled as:
+\begin{equation}
+J = \begin{bmatrix} J_{11} & 0_{3 \times 3} \\ J_{21} & \begin{bmatrix} z_3 & z_4 & z_5 \end{bmatrix} \end{bmatrix}
+\end{equation}
+
+\newpage
+
+\subsection{Dynamic Analysis}
+
+\subsubsection{Mass-Inertia Matrix}
+The dynamic model is derived using the Newton-Euler kinetic energy formulation to construct the $6 \times 6$ manipulator inertia matrix $M(q)$. This relates joint accelerations to the required torques. The kinetic energy $K$ of the system is defined as:
+\begin{equation}
+    K = \frac{1}{2} \dot{q}^T \left[ \sum_{i=1}^{n} \left( J_{vi}^T m_i J_{vi} + J_{\omega i}^T I_i J_{\omega i} \right) \right] \dot{q} = \frac{1}{2} \dot{q}^T M(q) \dot{q}
+\end{equation}
+
+\paragraph{Implementation Mapping and Coordinate Synchronization}
+Since ABB did not provide analytical inertia data, the dynamic model relies heavily on physical \textbf{URDF data}. Without correction, forcing the DH origin to map to physical centers of gravity causes an artificial shift (e.g., causing $M_{11}$ to go from $0.6284$ to $1.2711$). To solve this, the computational script explicitly isolates the DH logic from the physical URDF mapping. The programmed sequence directly translates the analytical formulation as follows:
+
+\begin{enumerate}
+    \item \textbf{DH-to-URDF Offset Bridge (\texttt{T\_offset}):} Before kinematic propagation, a static bridge matrix is calculated to measure the offset between the DH mathematical frames and the CAD physical frames at $q=0$:
+    \begin{equation*}
+        T_{offset,i} = {}^{0}T_{DH,i}^{-1} \cdot {}^{0}T_{URDF,i}
+    \end{equation*}
+\begin{lstlisting}
+% The bridge matrix: From DH back to reality
+T_offset(:,:,i) = T_DH_0(:,:,i) \ T_URDF_0(:,:,i); 
+\end{lstlisting}
+
+    \item \textbf{Synchronization (\texttt{T\_true\_urdf}):} Inside the forward kinematics loop, the standard DH frame is calculated, but the spatial location is pulled back to the true motor housing via: $T_{true} = T_{DH}(q) \cdot T_{offset}$.
+\begin{lstlisting}
+% Pull the DH frame back to the physical motor housing
+T_true_urdf = T * T_offset(:,:,i);
+\end{lstlisting}
+
+    \item \textbf{Local to Global CG Mapping (\texttt{global\_cg\_matrix}):} The global coordinate of each link's center of mass ($P_{cg}$) is calculated using the true physical frame:
+    \begin{equation*}
+        P_{cg,i} = T_{true,i} \cdot [x_{cg,i}, y_{cg,i}, z_{cg,i}, 1]^T
+    \end{equation*}
+\begin{lstlisting}
+% Calculate global coordinate of this link's Center of Mass
+global_cg_matrix = T_true_urdf * r_cg_local(:, i);
+P_cg_global(:, i) = global_cg_matrix(1:3); 
+\end{lstlisting}
+
+    \item \textbf{Inertia Rotation (\texttt{I\_global\_k}):} The local inertia tensors extracted from the URDF ($I_{local}$) are rotated into the global coordinate frame using the true rotation matrix: $I_{global,i} = R_i I_{local,i} R_i^T$.
+\begin{lstlisting}
+% Save the TRUE rotation matrix for inertia mapping
+R_k = R_matrices(:,:,k);
+I_global_k = R_k * I_local(:,:,k) * R_k';
+\end{lstlisting}
+
+    \item \textbf{Matrix Assembly (\texttt{M}):} Finally, the linear and angular Jacobians (\texttt{Jvk} and \texttt{Jwk}) are populated, and the mass matrix is incrementally summed:
+    \begin{equation*}
+        M(q) = \sum_{k=1}^{6} \left( J_{vk}^T m_k J_{vk} + J_{\omega k}^T I_{global,k} J_{\omega k} \right)
+    \end{equation*}
+\begin{lstlisting}
+% Calculate Jacobians and assemble the Mass Matrix
+Jvk(:, i) = cross(Z(:, i), (P_cg_global(:, k) - O(:, i)));
+M = M + (Jvk' * m(k) * Jvk) + (Jwk' * I_global_k * Jwk);
+\end{lstlisting}
+\end{enumerate}
+
+\newpage
+
+\subsubsection{Coriolis and Centrifugal Terms}
+Following the derivation of the mass matrix, the Coriolis and centrifugal forces must be calculated.
+\begin{equation}
+    V_i = \sum_{j=1}^{n} \sum_{k=1}^{n} \left( \frac{\partial M_{ij}}{\partial q_k} - \frac{1}{2} \frac{\partial M_{jk}}{\partial q_i} \right) \dot{q}_j \dot{q}_k
+\end{equation}
+
+\paragraph{Implementation}
+Deriving a closed-form symbolic partial derivative of the $6 \times 6$ mass matrix for a 6-DOF manipulator results in an extremely complicated algebraic expression. To solve this analytically within the code, a \textbf{numerical finite-difference approach} is used. The script calculated how the inertia matrix changes when given small joint perturbations.
+
+\begin{enumerate}
+    \item The analytical mass matrix is first evaluated at the current joint configuration $q$.
+\begin{lstlisting}
+% 1. Get the base Mass Matrix at the current state
+M_base = inertia_matrix(q);
+\end{lstlisting}
+
+    \item A small nudge ($\Delta = 1\times10^{-5}$) is applied to each joint $k$. The derivative of the mass matrix with respect to that joint is calculated via the slope formula $\frac{\partial M}{\partial q_k} \approx \frac{M(q + \Delta) - M(q)}{\Delta}$.
+\begin{lstlisting}
+% 2. Nudge joint k and calculate the 3D array of partial derivatives
+q_nudge = q;
+q_nudge(k) = q_nudge(k) + delta; 
+M_nudge = inertia_matrix(q_nudge);
+dM_dq(:,:,k) = (M_nudge - M_base) / delta; 
+\end{lstlisting}
+
+    \item The code then iterates through the nested sums of the Lagrangian equation, building the terms in the process
+\begin{lstlisting}
+% 3. Calculate the Christoffel term and accumulate velocity torque
+term1 = dM_dq(i, j, k); 
+term2 = dM_dq(j, k, i); 
+christoffel_term = term1 - 0.5 * term2;
+
+% Add to the total velocity torque for joint i
+V(i) = V(i) + christoffel_term * dq(j) * dq(k);
+\end{lstlisting}
+\end{enumerate}
+
+\newpage
+
+\subsubsection{Gravity Vector}
+The final component of the dynamic model is the gravity vector $G(q)$, which represents the torques required at each joint to maintain posture against gravity.
+\begin{equation}
+    G_i = -\sum_{j=1}^{n} m_j \mathbf{g}^T J_{vj}
+\end{equation}
+
+\paragraph{Implementation}
+To calculate this, the analytical script reuses the physical $T_{offset}$ bridge developed for the mass matrix to ensure the centers of gravity ($P_{cg}$) are accurately placed in the global frame.
+
+\begin{enumerate}
+    \item The linear Jacobians ($J_{vk}$) mapping these centers of mass to the DH axes are computed using the cross product of the $Z$-axis and the distance vector.
+\begin{lstlisting}
+% Calculate linear Jacobian for center of mass k
+Jvk(:, i) = cross(Z(:, i), (P_cg_global(:, k) - O(:, i)));
+\end{lstlisting}
+
+    \item The gravity vector is then accumulated by projecting the downward gravitational force ($\mathbf{g} = [0, 0, -9.81]^T$) through the transposed Jacobian and scaling by the link's mass.
+\begin{lstlisting}
+% The gravity equation from the virtual work principle
+G = G - Jvk' * m(k) * g_vec; 
+\end{lstlisting}
+\end{enumerate}
+
+\newpage
+
+\section{Results and Comparative Study}
+
+To validate the kinematic model of the ABB IRB 120, a sample joint configuration was tested: 
+\begin{equation*}
+    q_{test} = \begin{bmatrix} \pi/2, & \pi/4, & 0, & 0, & 0, & 0 \end{bmatrix}^T \text{ rad}
+\end{equation*}
+
+The results obtained from the manual analytical derivation (\textbf{Method 1}) were compared against the numerical output of the MATLAB Robotics System Toolbox (\textbf{Method 2}) and \textbf{Method 3}.
+
+\subsection{Kinematics}
+
+\subsubsection{Plots and Screenshots}
+Figure \ref{fig:fk_comparison} displays the output from the three methods for the Forward Kinematics verification. Method 1 shows the result of the manual matrix multiplication script, Method 2 shows the result generated by the \textit{rigidBodyTree} object, and Method 3 shows the final verification result. Figure \ref{fig:ik_comparison} illustrates the joint angle recovery during the Inverse Kinematics test. To ensure readability of all outputs, the large scope results are displayed below the text-based solver outputs, while Methods 1 and 2 are center-aligned.
+
+% --- FK FIGURE ---
+\begin{figure}[h!]
+     \centering
+     \begin{subfigure}[c]{0.48\textwidth}
+         \centering
+         \includegraphics[width=\textwidth, height=4.5cm, keepaspectratio]{method1_FK.png}
+         \caption{Method 1: Analytical FK}
+         \label{fig:fk_m1}
+     \end{subfigure}
+     \hfill
+     \begin{subfigure}[c]{0.48\textwidth}
+         \centering
+         \includegraphics[width=\textwidth, height=4.5cm, keepaspectratio]{method2_FK.png}
+         \caption{Method 2: Toolbox FK}
+         \label{fig:fk_m2}
+     \end{subfigure}
+     
+     \vspace{0.5cm}
+     
+     \begin{subfigure}[c]{0.85\textwidth}
+         \centering
+         \includegraphics[width=\textwidth]{method3_FK.png}
+         \caption{Method 3: Scope Verification}
+         \label{fig:fk_m3}
+     \end{subfigure}
+     \caption{Forward kinematics end-effector position verification.}
+     \label{fig:fk_comparison}
+\end{figure}
+
+% --- IK FIGURE ---
+\begin{figure}[h!]
+     \centering
+     \begin{subfigure}[c]{0.48\textwidth}
+         \centering
+         \includegraphics[width=\textwidth, height=4.5cm, keepaspectratio]{method1_IK.png}
+         \caption{Method 1: Analytical IK}
+         \label{fig:ik_m1}
+     \end{subfigure}
+     \hfill
+     \begin{subfigure}[c]{0.48\textwidth}
+         \centering
+         \includegraphics[width=\textwidth, height=4.5cm, keepaspectratio]{method2_IK.png}
+         \caption{Method 2: Toolbox IK}
+         \label{fig:ik_m2}
+     \end{subfigure}
+     
+     \vspace{0.5cm}
+     
+     \begin{subfigure}[c]{0.85\textwidth}
+         \centering
+         \includegraphics[width=\textwidth, keepaspectratio]{method3_IK.png}
+         \caption{Method 3: Scope Verification \\ \small{Method 3 Joint Angles (Degrees): $q \approx [90.0^\circ, 45.0^\circ, 0.7^\circ, 1.5^\circ, -3.2^\circ, 0.0^\circ]$}}
+         \label{fig:ik_m3}
+     \end{subfigure}
+     \caption{Inverse kinematics joint angle recovery and verification.}
+     \label{fig:ik_comparison}
+\end{figure}
+
+\subsubsection{Comparison and Discussion}
+As demonstrated in Table \ref{tab:numerical_comp}, the Cartesian coordinates derived from all methods during the Forward Kinematics test are identical. 
+
+\begin{table}[h!]
+    \centering
+    \begin{tabular}{@{}lcccc@{}}
+        \toprule
+        \textbf{Coordinate} & \textbf{Method 1} & \textbf{Method 2} & \textbf{Method 3} & \textbf{Error} \\
+        \midrule
+        X-Position [m] & 0.0000 & 0.0000 & 0.0000 & $0.000$ \\
+        Y-Position [m] & 0.5049 & 0.5049 & 0.5049 & $0.000$ \\
+        Z-Position [m] & 0.2660 & 0.2660 & 0.2660 & $0.000$ \\
+        \bottomrule
+    \end{tabular}
+    \caption{Numerical comparison of the three implementation methods.}
+    \label{tab:numerical_comp}
+\end{table}
+
+\textbf{Forward Kinematics Discussion:} The zero-magnitude error confirms that the DH parameters and transformation matrices derived in Section 2 are mathematically sound and correctly synchronized with the numerical models. While Method 1 is used for fundamental verification, Methods 2 and 3 are utilized for the complex trajectory planning and task simulations.
+
+\vspace{0.5cm}
+
+\newpage
+
+\textbf{Inverse Kinematics Discussion:} During verification (Figure \ref{fig:ik_comparison}), all methods reached the target Cartesian coordinates $[0.0000, 0.5049, 0.2660]$. Method 1 analytically reconstructed the expected joints with a marginal $0.01^\circ$ deviation due to input truncation (4 decimal places), yielding an insignificant error of $0.2 \text{ mm}$. 
+
+Conversely, Method 2 generated an entirely different joint configuration because it was provided only Cartesian positions; its numerical solver used a weighting vector to heavily prioritize maintaining the home orientation. This forced the solver into an alternate pose to the same point. While method 3 used a weighting vector of \texttt{[0 0 0 1 1 1]}, completely prioritizing positional constraints and ignoring orientation restrictions. 
+
+\newpage
+
+\subsection{Workspace Analysis}
+
+\subsubsection{Plots and Screenshots}
+Figure \ref{fig:workspace_comparison} displays the workspace evaluation outputs. Methods 1 and 2 utilize scatter plot clouds to highlight the dexterous core, while Method 3 traces the dynamic bounds of the physical simulation.
+
+% --- WORKSPACE FIGURE ---
+\begin{figure}[H]
+     \centering
+     \begin{subfigure}[c]{0.48\textwidth}
+         \centering
+         \includegraphics[width=\textwidth, height=5.5cm, keepaspectratio]{method1_work.png}
+         \caption{Method 1: Analytical Workspace}
+         \label{fig:work_m1}
+     \end{subfigure}
+     \hfill
+     \begin{subfigure}[c]{0.48\textwidth}
+         \centering
+         \includegraphics[width=\textwidth, height=5.5cm, keepaspectratio]{method2_work.png}
+         \caption{Method 2: Toolbox Workspace}
+         \label{fig:work_m2}
+     \end{subfigure}
+     
+     \vspace{0.5cm}
+     
+     \begin{subfigure}[c]{0.75\textwidth}
+         \centering
+         \includegraphics[width=\textwidth, keepaspectratio]{method3_work.png}
+         \caption{Method 3: Simscape Dynamic Visualization}
+         \label{fig:work_m3}
+     \end{subfigure}
+     \caption{Reachable and dexterous workspace mapping across the three methods.}
+     \label{fig:workspace_comparison}
+\end{figure}
+
+\newpage
+
+\subsubsection{Comparison and Discussion}
+For Methods 1 and 2, the workspace was evaluated using a Monte Carlo approach consisting of 20,000 random valid joint configurations. To separate general reachability from true dexterity, the determinant of the Jacobian matrix was calculated for every generated point. The magnitude of this determinant acts as an indicator to how easy it is to get to that point.
+
+The light blue cloud represents the absolute reachable boundary of the robot (all 20,000 points). The algorithm then filtered these points to isolate the top 15\% with the highest determinant magnitudes, plotting them as the dense inner red core.
+
+Method 3 presents a visualization of the continuous reachable workspace generated by the Simscape model. Rather than generating random points, the physics simulation was run for 150 seconds while feeding continuous sweeping signals into all joints simultaneously. The resulting trajectory data was extracted and plotted. As visible, the 30 degree arc on the far left caused by joint 1's limit still exists.
+
+\newpage
+
+\subsection{Velocity Analysis (Jacobian)}
+% Placeholder for Jacobian results
+This section is reserved for future content regarding the Jacobian matrix verification and velocity profiling.
+
+\newpage
+
+\subsection{Dynamic Modeling}
+
+\subsubsection{Mass-Inertia Matrix}
+To verify the analytical derivation of the mass-inertia matrix $M(q)$,the joint configuration was set to $q = [\pi/2, \pi/4, 0, pi/4, -pi/3, 0]^T$.
+
+% --- MASS-INERTIA FIGURE (STACKED FOR READABILITY) ---
+\begin{figure}[H]
+     \centering
+     \begin{subfigure}[c]{0.95\textwidth}
+         \centering
+         \includegraphics[width=\textwidth, keepaspectratio]{method1_mass.png}
+         \caption{Method 1: Analytical Mass Matrix}
+         \label{fig:mass_m1}
+     \end{subfigure}
+     
+     \vspace{0.8cm} % Adds breathing room between the two images
+     
+     \begin{subfigure}[c]{0.95\textwidth}
+         \centering
+         \includegraphics[width=\textwidth, keepaspectratio]{method2_mass.png}
+         \caption{Method 2: Toolbox Mass Matrix}
+         \label{fig:mass_m2}
+     \end{subfigure}
+     \caption{Comparison of the Mass-Inertia Matrix $M(q)$ at a singularity posture.}
+     \label{fig:mass_comparison}
+\end{figure}
+
+\paragraph{Comparison and Discussion}
+The numerical values produced by both methods are perfectly identical, confirming the accuracy of the analytical DH-to-URDF coordinate shifts.
+
+\newpage
+
+\subsubsection{Coriolis and Centrifugal Terms}
+To evaluate the velocity-dependent dynamic forces, the Coriolis and centrifugal torque vector $V(q, \dot{q})$ was calculated. The manipulator was tested at a high-velocity dynamic state with the following joint configuration and velocities:
+\begin{align*}
+    q &= \begin{bmatrix} \pi/6, & \pi/4, & 0, & \pi/3, & -\pi/4, & 0 \end{bmatrix}^T \text{ rad} \\
+    \dot{q} &= \begin{bmatrix} 1.5, & -1.0, & 0.5, & 2.0, & 0, & 0 \end{bmatrix}^T \text{ rad/s}
+\end{align*}
+
+Figure \ref{fig:centri_comparison} displays the resulting $6 \times 1$ torque vectors representing the forces required at each motor strictly to overcome these dynamic effects. Method 1 computes this via the analytical Lagrangian approach (finite differences of the mass matrix), while Method 2 utilizes the purely kinematic Recursive Newton-Euler Algorithm (RNEA) from the toolbox.
+
+% --- CORIOLIS FIGURE (STACKED FOR READABILITY) ---
+\begin{figure}[H]
+     \centering
+     \begin{subfigure}[c]{0.6\textwidth}
+         \centering
+         \includegraphics[width=\textwidth, keepaspectratio]{method1_centri.png}
+         \caption{Method 1: Analytical Lagrangian Torques}
+         \label{fig:centri_m1}
+     \end{subfigure}
+     
+     \vspace{0.8cm} % Adds breathing room between the two images
+     
+     \begin{subfigure}[c]{0.6\textwidth}
+         \centering
+         \includegraphics[width=\textwidth, keepaspectratio]{method2_centri.png}
+         \caption{Method 2: Recursive Newton-Euler Torques}
+         \label{fig:centri_m2}
+     \end{subfigure}
+     \caption{Comparison of the Coriolis and Centrifugal torque vectors.}
+     \label{fig:centri_comparison}
+\end{figure}
+
+\newpage
+
+\subsubsection{Gravity Vector}
+To evaluate the static load on the motors, the gravity vector $G(q)$ was calculated. The test was executed using the non-singularity dynamic posture $q = [\pi/6, \pi/4, 0, \pi/3, -\pi/4, 0]^T$. Figure \ref{fig:grav_comparison} displays the required torques generated by the analytical script (Method 1) and the Robotics System Toolbox (Method 2).
+
+% --- GRAVITY FIGURE (STACKED FOR READABILITY) ---
+\begin{figure}[H]
+     \centering
+     \begin{subfigure}[c]{0.6\textwidth}
+         \centering
+         \includegraphics[width=\textwidth, keepaspectratio]{method1_gravity.png}
+         \caption{Method 1: Analytical Gravity Vector}
+         \label{fig:grav_m1}
+     \end{subfigure}
+     
+     \vspace{0.8cm}
+     
+     \begin{subfigure}[c]{0.6\textwidth}
+         \centering
+         \includegraphics[width=\textwidth, keepaspectratio]{method2_gravity.png}
+         \caption{Method 2: Toolbox Gravity Vector}
+         \label{fig:grav_m2}
+     \end{subfigure}
+     \caption{Comparison of the required Gravity Torques $G(q)$.}
+     \label{fig:grav_comparison}
+\end{figure}
+
+
+\newpage
+
+\subsubsection{Validation using Simulink}
+To definitively validate the mathematical and computational dynamic models, a physical simulation was constructed using MATLAB's Simulink and Simscape Multibody environments.
+
+\paragraph{Simulation Setup and Methodology}
+An Inverse Dynamics architecture was utilized for this verification. To fully engage the mass-inertia matrix ($M$) and the Coriolis/centrifugal terms ($V$), the manipulator could not be tested in a static pose. Instead, a continuous, differentiable trajectory was generated using independent harmonic sine waves for each joint. These reference signals provided continuous position ($q$), velocity ($\dot{q}$), and acceleration ($\ddot{q}$) inputs, which were fed into two parallel systems to act as a "Twin Engine" validation:
+\begin{enumerate}
+    \item \textbf{The Analytical Engine (Method 1):} A MATLAB Function block actively running the manually derived dynamic equation ($\tau = M(q)\ddot{q} + V(q, \dot{q}) + G(q)$).
+    \item \textbf{The Physical Model (Method 3):} The Simscape Multibody model of the ABB IRB 120. The joint actuators were configured such that motion was "Provided by Input" and the required actuation torque was "Automatically Computed" directly from the physical CAD geometry.
+\end{enumerate}
+
+Figure \ref{fig:simulink_validation} illustrates the block diagram architecture and the resulting torque outputs for the shoulder pitch joint (Joint 2), which typically bears the highest dynamic gravitational and inertial loads.
+
+% --- SIMULINK FIGURE (STACKED) ---
+\begin{figure}[H]
+     \centering
+     \begin{subfigure}[c]{0.95\textwidth}
+         \centering
+         \includegraphics[width=\textwidth, keepaspectratio]{dynamicValidationModel.png}
+         \caption{Simulink Twin-Engine Block Diagram.}
+         \label{fig:sim_model}
+     \end{subfigure}
+     
+     \vspace{0.8cm}
+     
+     \begin{subfigure}[c]{0.85\textwidth}
+         \centering
+         \includegraphics[width=\textwidth, keepaspectratio]{torqueGraph.png}
+         \caption{Scope comparison of Analytical Torques vs. Simscape Physics Engine Torques.}
+         \label{fig:sim_scopes}
+     \end{subfigure}
+     \caption{Dynamic model validation using Simulink and Simscape Multibody.}
+     \label{fig:simulink_validation}
+\end{figure}
+
+\paragraph{Comparison and Discussion}. 
+The differences observed between the two curves are due to solver step-size tolerances within Simulink's equation solver. Bearing in mind, this is after the frame-shifting method. To emphasize once more, had the frames not been shifted, the entire dynamic modeling would have been invalid.
+
+\newpage
+\subsection{Trajectory Planning}
+
+\subsubsection{Mathematical Formulation}
+To ensure smooth motion between waypoints and avoid infinite acceleration spikes that could damage the physical actuators, polynomial trajectory generation was implemented. Two profiles were analyzed: Cubic and Quintic.
+
+\paragraph{Cubic Polynomial Trajectory}
+A cubic polynomial ensures continuous position and velocity, defined by the equation:
+\begin{equation}
+    q(t) = a_0 + a_1 t + a_2 t^2 + a_3 t^3
+\end{equation}
+To solve for the four coefficients, four boundary conditions are applied. For a rest-to-rest motion from start position $q_0$ to final position $q_f$ over time $t_f$, the velocity constraints at the boundaries are set to zero:
+\begin{equation}
+    q(0) = q_0, \quad q(t_f) = q_f, \quad \dot{q}(0) = 0, \quad \dot{q}(t_f) = 0
+\end{equation}
+While velocities are continuous, cubic planning yields linear, stepped accelerations which can induce mechanical jerk.
+
+\paragraph{Quintic Polynomial Trajectory}
+To ensure continuous acceleration and eliminate jerk, a quintic (5th-order) polynomial is utilized:
+\begin{equation}
+    q(t) = a_0 + a_1 t + a_2 t^2 + a_3 t^3 + a_4 t^4 + a_5 t^5
+\end{equation}
+This requires six boundary conditions, constraining position, velocity, and acceleration at both the start and end of the motion profile:
+\begin{equation}
+    q(0) = q_0, \quad q(t_f) = q_f, \quad \dot{q}(0) = 0, \quad \dot{q}(t_f) = 0, \quad \ddot{q}(0) = 0, \quad \ddot{q}(t_f) = 0
+\end{equation}
+
+\newpage
+
+\subsubsection{Joint-Space Trajectory Planning}
+In Joint-Space planning, the initial and final Cartesian coordinates are converted into joint angles via Inverse Kinematics prior to execution.
+
+% --- JOINT CUBIC FIGURE ---
+\begin{figure}[H]
+     \centering
+     \begin{subfigure}[b]{0.8\textwidth}
+         \centering
+         \includegraphics[width=\textwidth]{AJC.png}
+         \caption{Method 1: Analytical}
+         \label{fig:ajc}
+     \end{subfigure}
+     
+     \vspace{0.15cm}
+     
+     \begin{subfigure}[b]{0.8\textwidth}
+         \centering
+         \includegraphics[width=\textwidth]{RJC.png}
+         \caption{Method 2: RST Toolbox}
+         \label{fig:rjc}
+     \end{subfigure}
+     
+     \vspace{0.15cm}
+     
+     \begin{subfigure}[b]{0.8\textwidth}
+         \centering
+         \includegraphics[width=\textwidth]{SJC.png}
+         \caption{Method 3: Simulink}
+         \label{fig:sjc}
+     \end{subfigure}
+     \caption{Joint-Space Planning (CUBIC Polynomial). Notice the stepped, linear acceleration profiles in the bottom subplots.}
+     \label{fig:joint_cubic}
+\end{figure}
+
+\newpage
+% --- JOINT QUINTIC FIGURE ---
+\begin{figure}[H]
+     \centering
+     \begin{subfigure}[b]{0.8\textwidth}
+         \centering
+         \includegraphics[width=\textwidth]{AJQ.png}
+         \caption{Method 1: Analytical}
+         \label{fig:ajq}
+     \end{subfigure}
+     
+     \vspace{0.15cm}
+     
+     \begin{subfigure}[b]{0.9\textwidth}
+         \centering
+         \includegraphics[width=\textwidth]{RJQ.png}
+         \caption{Method 2: RST Toolbox}
+         \label{fig:rjq}
+     \end{subfigure}
+     
+     \vspace{0.15cm}
+     
+     \begin{subfigure}[b]{0.8\textwidth}
+         \centering
+         \includegraphics[width=\textwidth]{SJQ.png}
+         \caption{Method 3: Simulink}
+         \label{fig:sjq}
+     \end{subfigure}
+     \caption{Joint-Space Planning (QUINTIC Polynomial). The acceleration profiles are strictly continuous bell curves, eliminating mechanical jerk.}
+     \label{fig:joint_quintic}
+\end{figure}
+
+\newpage
+
+\subsubsection{Cartesian-Space Trajectory Planning}
+In Cartesian-Space planning, the polynomial curves are generated for the X, Y, and Z coordinates. The Inverse Kinematics solver must dynamically calculate the required joint angles at every numerical time step to keep the end-effector strictly on the 3D path.
+
+% --- CARTESIAN CUBIC FIGURE ---
+\begin{figure}[H]
+     \centering
+     \begin{subfigure}[b]{0.8\textwidth}
+         \centering
+         \includegraphics[width=\textwidth]{ACC.png}
+         \caption{Method 1: Analytical}
+         \label{fig:acc}
+     \end{subfigure}
+     
+     \vspace{0.15cm}
+     
+     \begin{subfigure}[b]{0.8\textwidth}
+         \centering
+         \includegraphics[width=\textwidth]{RCC.png}
+         \caption{Method 2: RST Toolbox}
+         \label{fig:rcc}
+     \end{subfigure}
+     
+     \vspace{0.15cm}
+     
+     \begin{subfigure}[b]{0.71\textwidth}
+         \centering
+         \includegraphics[width=\textwidth]{SCC.png}
+         \caption{Method 3: Simulink Cartesian Path}
+         \label{fig:scc}
+     \end{subfigure}
+     \caption{Cartesian-Space Planning (CUBIC Polynomial). Methods 1 and 2 display the resulting joint profiles, while Method 3 confirms the smooth XYZ path tracking of the end-effector.}
+     \label{fig:cart_cubic}
+\end{figure}
+
+\newpage
+% --- CARTESIAN QUINTIC FIGURE ---
+\begin{figure}[H]
+     \centering
+     \begin{subfigure}[b]{0.8\textwidth}
+         \centering
+         \includegraphics[width=\textwidth]{ACQ.png}
+         \caption{Method 1: Analytical}
+         \label{fig:acq}
+     \end{subfigure}
+     
+     \vspace{0.15cm}
+     
+     \begin{subfigure}[b]{0.8\textwidth}
+         \centering
+         \includegraphics[width=\textwidth]{RCQ.png}
+         \caption{Method 2: RST Toolbox}
+         \label{fig:rcq}
+     \end{subfigure}
+     
+     \vspace{0.15cm}
+     
+     \begin{subfigure}[b]{0.8\textwidth}
+         \centering
+         \includegraphics[width=\textwidth]{SCQ.png}
+         \caption{Method 3: Simulink Cartesian Path}
+         \label{fig:scq}
+     \end{subfigure}
+     \caption{Cartesian-Space Planning (QUINTIC Polynomial). All methods successfully execute the path, with Quintic providing continuous acceleration across the Cartesian axes.}
+     \label{fig:cart_quintic}
+\end{figure}
+
+\newpage
+
+\subsubsection{Comparative Study and Discussion}
+
+\paragraph{Accuracy and Path Tracking}
+\begin{itemize}
+    \item \textbf{Joint-Space precision:} Flawless match across all methods. Analytical profiles (Method 1) perfectly mapped to the numerical toolbox (Method 2) and physics engine (Method 3).
+    \item \textbf{Cartesian-Space tracking:} The end-effector reliably reached the desired XYZ coordinates in all scenarios. 
+    \item \textbf{IK Solution Divergence:} Despite drawing the \textit{exact same line in 3D space}, Methods 1 and 2 generated completely different joint acceleration and velocity profiles. Method 1 operates on a strict geometric derivation, while Method 2's numerical solver aggressively prioritizes orientation weights, resulting in an alternate posture calculation to reach the exact same destination.
+\end{itemize}
+
+\paragraph{Numerical Chatter vs. Physics (The Simulink Issue)}
+\begin{itemize}
+\item \textbf{The Glitch:} During Simulink Cartesian-Space planning (Figures \ref{fig:cart_cubic}c and \ref{fig:cart_quintic}c), the underlying joint commands exhibited severe high-frequency chatter.
+\item \textbf{The Cause:} Because Cartesian planners force strict task-space tracking, the Inverse Kinematics solver occasionally brushes against near-singular matrix boundaries. To stay on the XYZ path, the algorithm forces instantaneous joint jumps.
+\item \textbf{The Impact:} When these numerical glitches pass into a physical Simscape plant, derivative blocks translate them as infinite acceleration spikes. This verifies that Joint-Space planning provides inherently smoother raw motor profiles. \textbf{Because Joint-Space planning directly defines the path in the actuator domain, it completely bypasses the Inverse Kinematics solver's numerical instability during execution. It generates a pure, continuous mathematical reference signal that is immune to algorithmic jumps between valid joint configurations or singularity proximity.} The task-space chatter will be mitigated via closed-loop feedback in the following Control section.
+\end{itemize}
+
+\paragraph{Modeling Complexity}
+\begin{itemize}
+    \item \textbf{Method 1 (Analytical):} Highest initial mathematical overhead, but computationally lightweight with 100\% transparency into the kinematic behavior.
+    \item \textbf{Method 2 (RST Toolbox):} Moderate complexity. A highly efficient "black box" ideal for rapid prototyping, but limits granular control over IK branch selection.
+    \item \textbf{Method 3 (Simulink/Simscape):} Highest architectural complexity. Requires strict solver tuning (e.g., \texttt{ode4}) and advanced derivative filtering to unite abstract math with real-world physics, making it the most robust digital twin.
+\end{itemize}
+
+\end{document}
