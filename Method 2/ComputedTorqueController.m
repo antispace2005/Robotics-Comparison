@@ -29,23 +29,43 @@ function [tau, e, edot, M, C, G] = ComputedTorqueController(robot, q, qdot, qd, 
 %       G     - gravity vector
 
     q = getJointVector(robot, q);
+    % Keep q as row vector for dynamics functions
+    if size(q, 1) > size(q, 2)
+        q = q';  % Convert column to row
+    end
+    
     qdot = qdot(:);
+    % Keep qdot as row vector for dynamics functions
+    if size(qdot, 1) > size(qdot, 2)
+        qdot = qdot';  % Convert column to row
+    end
+    
     qd = qd(:);
     qdotd = qdotd(:);
     qddotd = qddotd(:);
 
-    e = qd - q;
-    edot = qdotd - qdot;
+    % For error calculation and control law, convert to column vectors (needed for matrix math with gains)
+    q_col = q(:);
+    qdot_col = qdot(:);
+    qd_col = qd(:);
+    qdotd_col = qdotd(:);
+    qddotd_col = qddotd(:);
+    
+    e = qd_col - q_col;
+    edot = qdotd_col - qdot_col;
 
     n = numel(q);
     Kp = normalizeGain(Kp, n);
     Kd = normalizeGain(Kd, n);
 
-    M = InertiaMatrix(robot, q);
-    C = CoriolisCentrifugal(robot, q, qdot);
-    G = GravityVector(robot, q);
+    M = InertiaMatrix(robot, q);  % q is row vector (1x6)
+    C = CoriolisCentrifugal(robot, q, qdot);  % q, qdot are row vectors
+    G = GravityVector(robot, q);  % q is row vector
 
-    tau = M * (qddotd + Kd * edot + Kp * e) + C + G;
+    tau = M * (qddotd_col + Kd * edot + Kp * e) + C(:) + G(:);
+    
+    % Ensure tau is returned as row vector (1x6) for forwardDynamics
+    tau = reshape(tau, 1, 6);
 end
 
 function G = normalizeGain(G, n)

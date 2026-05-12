@@ -38,6 +38,7 @@ abbRobot = initrobot();
 endEffectorName='tool0';
 robot = robotPlatform("Manipulator",scenario,RigidBodyTree=abbRobot,ReferenceFrame="ENU",InitialBasePosition=[-0.03,0,0]);
 initialConfig = homeConfiguration(robot.RigidBodyTree);
+% initialConfig is already a row vector; keep it for move() compatibility
 %% 
 % 
 
@@ -50,11 +51,22 @@ ax = show3D(scenario,Visuals=visuals,Collisions=collisions);
 title("Scene with static meshes and robot platform")
 view(81,19)
 light
+
+% Controller gains for computed-torque tracking.
+Kp = diag([90 90 80 70 40 30]);
+Kd = diag([20 20 18 16 10 8]);
+
+% Shared timing for quintic trajectory stages.
+sampleRate = 50;
+pickStageDuration = 3.0;
+placeStageDuration = 3.0;
+lowerStageDuration = 1.5;
+homeStageDuration = 3.0;
+qHome = initialConfig;  % Row vector for waypoint arrays
 %%
 % Explicitly tell MATLAB to ignore parent/child overlaps to silence the warning
 [isColliding, separationDist, details] = checkCollision(robot.RigidBodyTree, ...
     initialConfig, scenario.CollisionMeshes, "SkippedSelfCollisions", "parent");
-
 % Display results
 if isColliding
     fprintf('Collision detected at start configuration!\n');
@@ -107,12 +119,6 @@ show(robot.RigidBodyTree, initialConfig, 'Parent', ax, 'PreservePlot', false);  
 else
     disp('No collisions found.');
 end
-%%
-planner = manipulatorRRT(robot.RigidBodyTree,scenario.CollisionMeshes);
-planner.MaxConnectionDistance = 0.1;
-planner.ValidationDistance = 0.01;
-planner.SkippedSelfCollisions = "parent";
-
 targetPos = [0.5, 0.15, 0.287]; 
 
 % Call your IK function
@@ -125,36 +131,22 @@ if solInfo.Status ~= "success" && ~isfield(solInfo, 'Status') % adjusting for di
 end
 
 rng("default")
-path = plan(planner,initialConfig,pickUpConfig);
 
-% Number of interpolations between each adjacent configuration.
-numState = 10;
-interpStates = interpolate(planner,path,numState);
+% Joint-space waypoints for the approach stage.
+% Add intermediate rows here if you need to manually avoid collisions.
+pickWaypoints = [
+    qHome;
+    pickUpConfig
+];
+
+[interpStates, pickQD, pickQDD, pickTime] = buildQuinticJointTrajectory(pickWaypoints, pickStageDuration, sampleRate);
 %%
 % Visualize scene
 show3D(scenario,FastUpdate=true,Parent=ax,Visuals=visuals,Collisions=collisions);
 title("Approaching towards pick-up location")
 
-for idx = 1:size(interpStates,1)
-    % Get current joint configuration.
-    jointConfig = interpStates(idx,:);
-
-    % Move manipulator with current joint configuration.
-    move(robot,"joint",jointConfig)
-
-    % Use fast update to move platform visualization frames.
-    show3D(scenario,FastUpdate=true,Parent=ax,Visuals=visuals,Collisions=collisions);
-
-    % Get robot end effector pose. Draw trajectory.
-    hold on
-    poseNow = scenario.TransformTree.getTransform(robot.ReferenceFrame,robot.Name + "_" + endEffectorName);
-    jointSpaceMarker = plot3(poseNow(1,4),poseNow(2,4),poseNow(3,4),"b.",MarkerSize=12);
-    drawnow
-    hold off
-
-    % Advance scenario simulation time.
-    advance(scenario);
-end
+simulateComputedTorqueStage(robot, scenario, ax, visuals, collisions, endEffectorName, ...
+    interpStates, pickQD, pickQDD, pickTime, Kp, Kd, "b", "Approaching towards pick-up location");
 
 %%
 % 1. Get the final world pose of the End-Effector (Parent)
@@ -180,6 +172,48 @@ clearCollision(getBody(robot.RigidBodyTree, robot.RigidBodyTree.BodyNames{1}));
 % --------------------------------------------------------
 
 % ============================================================
+% LIFT THE OBJECT UPWARD BY 0.4 METERS
+% ============================================================
+disp('Lifting object upward...');
+
+% Get current end-effector position at pickUpConfig
+currentPickupPos = ForwardKinematics(abbRobot, pickUpConfig);
+
+% Create lifted position (0.4 meters higher in Z)
+liftedPosition = currentPickupPos;
+liftedPosition(3) = liftedPosition(3) + 0.2;
+
+fprintf('Current pickup position: [%.3f, %.3f, %.3f]\n', currentPickupPos(1), currentPickupPos(2), currentPickupPos(3));
+fprintf('Lifting to position: [%.3f, %.3f, %.3f]\n', liftedPosition(1), liftedPosition(2), liftedPosition(3));
+
+% Calculate IK for the lifted position using pickUpConfig as initial guess
+[~, liftConfigStruct, solInfo] = InverseKinematics(abbRobot, liftedPosition, pickUpConfig);
+
+if isstruct(liftConfigStruct)
+    liftConfig = [liftConfigStruct.JointPosition];
+else
+    liftConfig = liftConfigStruct;
+end
+
+if solInfo.Status ~= "success"
+    warning('IK for lift position may not have converged.');
+end
+
+% Joint-space waypoints for the lift stage.
+liftWaypoints = [
+    pickUpConfig;
+    liftConfig
+];
+
+[liftStates, liftQD, liftQDD, liftTime] = buildQuinticJointTrajectory(liftWaypoints, 2.0, sampleRate);
+
+title('Lifting object upward...');
+simulateComputedTorqueStage(robot, scenario, ax, visuals, collisions, endEffectorName, ...
+    liftStates, liftQD, liftQDD, liftTime, Kp, Kd, "m", "Lifting object upward...");
+
+disp('Object lifted successfully.');
+
+% ============================================================
 % 1. DEFINE A *REACHABLE* DROP POSITION
 % ============================================================
 % Moved from -0.6 to -0.45. This places it safely on the near edge of Table 2!
@@ -190,7 +224,7 @@ fprintf('\nCalculating IK for Drop Position at [%.2f, %.2f, %.2f]...\n', dropPos
 % 2. THE "SMART GUESS" (Spin the base to face the table)
 % ============================================================
 baseAngleToDrop = atan2(dropPosition(2), dropPosition(1));
-smartGuess = pickUpConfig; 
+smartGuess = liftConfig;  % Use liftConfig instead of pickUpConfig
 smartGuess(1) = baseAngleToDrop; 
 
 % ============================================================
@@ -230,52 +264,25 @@ end
 % ============================================================
 % 6. PLAN THE PLACE PATH
 % ============================================================
-% Ensure the planner's safety buffer is tight so it doesn't fail near the tables
-planner.ValidationDistance = 0.001; 
-
 rng("default")
 disp('Planning path to drop location...');
 
-try
-    % Plan from where we are currently (pickUpConfig) to the dropConfig
-    placePath = plan(planner, pickUpConfig, dropConfig);
-    if isempty(placePath)
-        error('RRT reached max iterations without finding a place path.');
-    end
-    disp('Place path found successfully!');
-catch ME
-    fprintf('Place Planning Failed: %s\n', ME.message);
-end
+% Joint-space waypoints for the place stage.
+% Add intermediate rows here if you need to manually avoid collisions.
+placeWaypoints = [
+    liftConfig;
+    dropConfig
+];
+
+[placeStates, placeQD, placeQDD, placeTime] = buildQuinticJointTrajectory(placeWaypoints, placeStageDuration, sampleRate);
 
 % ============================================================
 % 7. ANIMATE THE PLACEMENT (MOVING TO DROP ZONE)
 % ============================================================
-% Number of interpolations between each adjacent configuration.
-numPlaceState = 10;
-interpPlaceStates = interpolate(planner, placePath, numPlaceState);
-
 title('Moving towards drop-off location...');
 
-for idx = 1:size(interpPlaceStates, 1)
-    % Get current joint configuration
-    jointConfig = interpPlaceStates(idx, :);
-
-    % Move manipulator with current joint configuration
-    move(robot, "joint", jointConfig);
-
-    % Use fast update to move platform visualization frames
-    show3D(scenario, FastUpdate=true, Parent=ax, Visuals=visuals, Collisions=collisions);
-
-    % Get robot end effector pose and draw trajectory in Red
-    hold on
-    poseNow = scenario.TransformTree.getTransform(robot.ReferenceFrame, robot.Name + "_" + endEffectorName);
-    plot3(poseNow(1,4), poseNow(2,4), poseNow(3,4), "r.", MarkerSize=12); % Red dots for drop path
-    drawnow
-    hold off
-
-    % Advance scenario simulation time
-    advance(scenario);
-end
+simulateComputedTorqueStage(robot, scenario, ax, visuals, collisions, endEffectorName, ...
+    placeStates, placeQD, placeQDD, placeTime, Kp, Kd, "r", "Moving towards drop-off location...");
 
 % ============================================================
 % 8. DETACH (DROP THE BOX)
@@ -308,68 +315,108 @@ else
     lowerConfig = lowerConfigStruct;
 end
 
-% 3. Plan the short downward path
-try
-    lowerPath = plan(planner, dropConfig, lowerConfig);
-    
-    % 4. Animate the lowering motion
-    numLowerState = 10; % Steps for the short drop
-    interpLowerStates = interpolate(planner, lowerPath, numLowerState);
+% Joint-space waypoints for the lowering stage.
+% Add intermediate rows here if you need to manually avoid collisions.
+lowerWaypoints = [
+    dropConfig;
+    lowerConfig
+];
 
-    title('Lowering box to table...');
+[lowerStates, lowerQD, lowerQDD, lowerTime] = buildQuinticJointTrajectory(lowerWaypoints, lowerStageDuration, sampleRate);
 
-    for idx = 1:size(interpLowerStates, 1)
-        jointConfig = interpLowerStates(idx, :);
-        move(robot, "joint", jointConfig);
-
-        show3D(scenario, FastUpdate=true, Parent=ax, Visuals=visuals, Collisions=collisions);
-
-        hold on
-        poseNow = scenario.TransformTree.getTransform(robot.ReferenceFrame, robot.Name + "_" + endEffectorName);
-        % Draw the downward trajectory in Green
-        plot3(poseNow(1,4), poseNow(2,4), poseNow(3,4), "g.", MarkerSize=12); 
-        drawnow
-        hold off
-
-        advance(scenario);
-    end
-    disp('Box lowered successfully.');
-catch ME
-    fprintf('Lowering Motion Failed: %s\n', ME.message);
-end
+title('Lowering box to table...');
+simulateComputedTorqueStage(robot, scenario, ax, visuals, collisions, endEffectorName, ...
+    lowerStates, lowerQD, lowerQDD, lowerTime, Kp, Kd, "g", "Lowering box to table...");
+disp('Box lowered successfully.');
 %%
 detach(robot)
 show3D(scenario,FastUpdate=true,Parent=ax,Visuals=visuals,Collisions=collisions);
 title("Placed target box at drop location")
 %%
-planner = manipulatorRRT(robot.RigidBodyTree,scenario.CollisionMeshes);
-planner.MaxConnectionDistance = 0.1;
-planner.ValidationDistance = 0.1;
-planner.SkippedSelfCollisions = "parent";
-path = plan(planner,lowerConfig,initialConfig);
-interpStates = interpolate(planner,path,numState);
+% Joint-space waypoints for the return-home stage.
+% Add intermediate rows here if you need to manually avoid collisions.
+returnWaypoints = [
+    lowerConfig;
+    dropConfig;
+    qHome
+];
+
+[returnStates, returnQD, returnQDD, returnTime] = buildQuinticJointTrajectory(returnWaypoints, homeStageDuration, sampleRate);
 %%
 % Visualize scene
 show3D(scenario,FastUpdate=true,Parent=ax,Visuals=visuals,Collisions=collisions);
 title("Approaching towards home configuration")
 
-for idx = 1:size(interpStates,1)
-    % Get current joint configuration.
-    jointConfig = interpStates(idx,:);
+simulateComputedTorqueStage(robot, scenario, ax, visuals, collisions, endEffectorName, ...
+    returnStates, returnQD, returnQDD, returnTime, Kp, Kd, "g", "Approaching towards home configuration");
 
-    % Move manipulator with current joint configuration.
-    move(robot,"joint",jointConfig)
+function [qTraj, qdTraj, qddTraj, tTraj] = buildQuinticJointTrajectory(waypoints, stageDuration, sampleRate)
+%buildQuinticJointTrajectory Build a quintic joint-space trajectory from row-wise waypoints.
+%   waypoints is N-by-6, where each row is a joint configuration.
+    if size(waypoints, 1) < 2
+        error('At least two waypoints are required for a stage trajectory.');
+    end
+    timePoints = linspace(0, stageDuration, size(waypoints, 1));
+    [q, qd, qdd, ~, tTraj] = QuinticPolynomialTrajectory(waypoints.', timePoints, sampleRate);
+    % Force outputs to N-by-6 format (N samples, 6 joints)
+    % QuinticPolynomialTrajectory returns 6-by-N, so transpose
+    qTraj = q';
+    qdTraj = qd';
+    qddTraj = qdd';
+end
 
-    % Use fast update to move platform visualization frames.
-    show3D(scenario,FastUpdate=true,Parent=ax,Visuals=visuals,Collisions=collisions);
+function qFinal = simulateComputedTorqueStage(robot, scenario, ax, visuals, collisions, endEffectorName, qDesired, qdDesired, qddDesired, tDesired, Kp, Kd, markerColor, stageTitle)
+%simulateComputedTorqueStage Simulate a joint-space trajectory with computed torque control.
+%   qDesired, qdDesired, qddDesired should be nSamples-by-6 arrays (row vectors per sample)
 
-    % Get robot end effector pose. Draw trajectory.
-    hold on
-    poseNow = scenario.TransformTree.getTransform(robot.ReferenceFrame,robot.Name + "_" + endEffectorName);
-    jointSpaceMarker = plot3(poseNow(1,4),poseNow(2,4),poseNow(3,4),"g.",MarkerSize=12);
-    drawnow
-    hold off
-    
-    % Advance scenario simulation time.
-    advance(scenario);
+    % Handle both 6×N and N×6 formats defensively
+    if size(qDesired, 1) == 6 && size(qDesired, 2) > 6
+        % Format is 6×N; transpose to N×6
+        qDesired = qDesired';
+        qdDesired = qdDesired';
+        qddDesired = qddDesired';
+    end
+
+    nSamples = size(qDesired, 1);
+    q = qDesired(1, :);  % First sample, all 6 joints (ensure row vector)
+    qdot = zeros(1, 6);  % Initialize as row vector explicitly
+
+    if numel(tDesired) < 2
+        dt = 0.01;
+    else
+        dt = tDesired(2) - tDesired(1);
+    end
+
+    for k = 1:nSamples
+        qd = reshape(qDesired(k, :), 1, 6);        % k-th sample, explicitly 1x6
+        qdotd = reshape(qdDesired(k, :), 1, 6);    % k-th sample, explicitly 1x6
+        qddotd = reshape(qddDesired(k, :), 1, 6);  % k-th sample, explicitly 1x6
+
+        % Ensure q and qdot are explicitly 1x6 row vectors before calling dynamics functions
+        q = reshape(q, 1, 6);      % Guarantee 1x6
+        qdot = reshape(qdot, 1, 6);  % Guarantee 1x6
+
+        [tau, ~, ~] = ComputedTorqueController(robot.RigidBodyTree, q, qdot, qd, qdotd, qddotd, Kp, Kd);
+        qddot = forwardDynamics(robot.RigidBodyTree, q, qdot, tau);
+        
+        % Ensure qddot is 1x6 (forwardDynamics may return column vector)
+        qddot = reshape(qddot, 1, 6);  % Guarantee 1x6
+
+        qdot = qdot + qddot * dt;
+        q = q + qdot * dt;
+
+        move(robot, "joint", q);  % Row vector for move()
+        show3D(scenario, FastUpdate=true, Parent=ax, Visuals=visuals, Collisions=collisions);
+
+        hold on
+        poseNow = scenario.TransformTree.getTransform(robot.ReferenceFrame, robot.Name + "_" + endEffectorName);
+        plot3(poseNow(1,4), poseNow(2,4), poseNow(3,4), markerColor + ".", MarkerSize=12);
+        title(stageTitle)
+        drawnow
+        hold off
+
+        advance(scenario);
+    end
+
+    qFinal = q;  % Row vector
 end

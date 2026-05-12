@@ -12,6 +12,11 @@ function G = GravityVector(robot, q)
 
     qVec = getJointVector(robot, q);
     
+    % Ensure qVec is row vector for gravityTorque
+    if size(qVec, 1) > size(qVec, 2)
+        qVec = qVec';  % Convert column to row
+    end
+    
     % Dynamics functions require DataFormat to be 'column' or 'row', not 'struct'
     origDataFormat = robot.DataFormat;
     if strcmp(origDataFormat, 'struct')

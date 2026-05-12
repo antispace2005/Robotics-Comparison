@@ -18,6 +18,11 @@ function M = InertiaMatrix(robot, q)
         robot.DataFormat = 'column';
     end
     
+    % massMatrix expects row vector (1xN), so transpose if column vector
+    if size(qVec, 1) > size(qVec, 2)
+        qVec = qVec';  % Convert column to row vector
+    end
+    
     M = massMatrix(robot, qVec);
     
     % Restore original DataFormat

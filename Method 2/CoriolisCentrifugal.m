@@ -14,6 +14,14 @@ function C = CoriolisCentrifugal(robot, q, qdot)
     qVec = getJointVector(robot, q);
     qdot = qdot(:);
     
+    % Ensure both are row vectors for velocityProduct
+    if size(qVec, 1) > size(qVec, 2)
+        qVec = qVec';  % Convert column to row
+    end
+    if size(qdot, 1) > size(qdot, 2)
+        qdot = qdot';  % Convert column to row
+    end
+    
     % Dynamics functions require DataFormat to be 'column' or 'row', not 'struct'
     origDataFormat = robot.DataFormat;
     if strcmp(origDataFormat, 'struct')
